@@ -11,6 +11,18 @@ export const BACKGROUND_PRESETS = [
   { label: "Pink", color: "#ec4899" },
 ];
 
+export const BIENNALE_BACKGROUND_PRESETS = [
+  { label: "Solid black", color: "#000000" },
+  { label: "Solid white", color: "#ffffff" },
+  { label: "Ghost white", color: "#f5f5f5" },
+  { label: "Acid Daffodil", color: "#e5ff00" },
+  { label: "Factory Signal", color: "#fe492b" },
+  { label: "Klein Shift", color: "#4c6ca5" },
+  { label: "Afterhours Magenta", color: "#ec44a0" },
+  { label: "Industrial Amber", color: "#ebad0a" },
+  { label: "Circuit Green", color: "#27bf43" },
+];
+
 export function hexToRgb(hex) {
   return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
 }
