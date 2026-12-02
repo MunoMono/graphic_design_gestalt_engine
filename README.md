@@ -20,7 +20,7 @@ The **Chaos** slider changes how orderly or unpredictable the result feels. Lowe
 
 For colour, switch on **Colour** in Elements. Choose a palette—such as Nakameguro, Graphic Punk, or California New Wave—and adjust its hue, saturation, or brightness if you like. The **Surface** controls in the same section change the background independently. If you want a more printed or distorted look, choose a **Process**, such as Halftone, Coarse Bitmap, Scanline Screen, or Chromatic Offset. Choose Clean to leave that extra treatment off.
 
-The canvas size menu above the image includes screen, square, portrait, poster, and banner sizes, as well as a custom size. The canvas is your live preview: keep changing settings and watch the design respond.
+The canvas size menu above the image includes screen, square, portrait, Instagram Reels (1080 × 1920), poster, and banner sizes, as well as a custom size. The canvas is your live preview: keep changing settings and watch the design respond.
 
 The preview uses a lower pixel density to keep editing responsive; PNG exports are rendered separately at the selected export dimensions.
 

@@ -47,6 +47,7 @@ export const EXPORT_FORMAT_OPTIONS = [
   { value: "wide", label: "16:9 Screen", filenameSlug: "16x9", width: 3840, height: 2160, hotkey: "1" },
   { value: "square", label: "1:1 Square", filenameSlug: "1x1", width: 2160, height: 2160, hotkey: "2" },
   { value: "portrait", label: "9:16 Portrait", filenameSlug: "9x16", width: 2160, height: 3840, hotkey: "3" },
+  { value: "instagramReels", label: "Instagram Reels", filenameSlug: "instagram-reels", width: 1080, height: 1920 },
   { value: "a0Portrait", label: "A0 Portrait", filenameSlug: "a0-portrait", width: 4967, height: 7022 },
   { value: "a0Landscape", label: "A0 Landscape", filenameSlug: "a0-landscape", width: 7022, height: 4967 },
   { value: "bannerPortrait", label: "6ft Banner Portrait", filenameSlug: "6ft-banner-portrait", width: 5400, height: 10800 },
