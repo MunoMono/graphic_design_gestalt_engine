@@ -20,6 +20,16 @@ The **Chaos** slider changes how orderly or unpredictable the result feels. Lowe
 
 For colour, switch on **Colour** in Elements. Choose a palette—such as Nakameguro, Graphic Punk, or California New Wave—and adjust its hue, saturation, or brightness if you like. The **Surface** controls in the same section change the background independently. If you want a more printed or distorted look, choose a **Process**, such as Halftone, Coarse Bitmap, Scanline Screen, or Chromatic Offset. Choose Clean to leave that extra treatment off.
 
+The Surface controls include a Biennale signage and wayfinding palette. Its initial screen colours are mathematical CMYK-to-RGB conversions, not ICC-profile-matched print colours.
+
+In **Process**, turn on **Monochromatics** to remap the artwork after the selected process to one of the five signage colour families. Selecting a signage surface swatch also selects its family for Monochromatics. The selected family's Dark swatch is the fixed base. **Bass** controls the reach toward darker tones and **Treble** the reach toward lighter tones. Each runs independently from 0 to 200: 0 brings the endpoint to the base, the default 100 uses the family's Deep or Light reference, and 200 reaches black or white. Between these positions the endpoint interpolates in RGB through the reference colour. The effective Deep, Base and Light colours are displayed. To keep the sliders responsive, the artwork preview updates after a drag is released. The surface and transparency remain separate. Artwork close to the sign background colour may disappear into it.
+
+Monochromatics maps the artwork's RGB brightness through the Deep endpoint, fixed base and Light endpoint. A square-root curve expands differences near the base and compresses them near the endpoints; interpolation is in RGB. It preserves alpha but is not a perceptually uniform or ICC-managed colour conversion. Semitransparent artwork can still blend into the sign background. Large exports require an additional pixel-processing pass and can take longer or exceed browser memory or canvas limits.
+
+Existing saved Monochromatics settings still load with the same slider values, but their appearance can change: the expanded contrast curve applies at every setting, and values above 100 now move towards black or white instead of extending the reference vector. Tonal Range settings can still be imported and are approximated by the nearest available Bass and Treble endpoints; their appearance may also change. Older settings with no treatment default to Monochromatics off.
+
+To keep the surface separate, Monochromatics renders artwork on a transparent layer. With the original opaque white or black proof backgrounds, some process details may therefore differ from the legacy rendering used when Monochromatics is off.
+
 The canvas size menu above the image includes screen, square, portrait, Instagram Reels (1080 × 1920), poster, and banner sizes, as well as a custom size. The canvas is your live preview: keep changing settings and watch the design respond.
 
 The preview uses a lower pixel density to keep editing responsive; PNG exports are rendered separately at the selected export dimensions.

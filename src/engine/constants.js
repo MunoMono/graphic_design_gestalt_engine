@@ -1,3 +1,5 @@
+import { DEFAULT_MONOCHROMATICS_STATE } from "./monochromatics.js";
+
 export const ELEMENT_OPTIONS = [
   { value: "line", label: "Line" },
   { value: "space", label: "Space" },
@@ -253,6 +255,7 @@ export const DEFAULT_MACHINE_STATE = {
   process: "clean",
   processIntensity: 50,
   processScale: 50,
+  ...DEFAULT_MONOCHROMATICS_STATE,
   ...DEFAULT_HIERARCHY_STATE,
   seed: 20270709,
   activated: false,

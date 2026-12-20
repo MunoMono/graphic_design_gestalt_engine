@@ -1,3 +1,5 @@
+import { SIGNAGE_COLOUR_FAMILIES } from "./signagePalette.js";
+
 export const BACKGROUND_PRESETS = [
   { label: "White", color: "#f7f5ef" },
   { label: "Black", color: "#050607" },
@@ -22,6 +24,12 @@ export const BIENNALE_BACKGROUND_PRESETS = [
   { label: "Industrial Amber", color: "#ebad0a" },
   { label: "Circuit Green", color: "#27bf43" },
 ];
+
+export const BIENNALE_SIGNAGE_WAYFINDING_BACKGROUND_PRESETS = SIGNAGE_COLOUR_FAMILIES.map((family) => ({
+  label: `${family.label} Dark`,
+  ...family.dark,
+  family: family.value,
+}));
 
 export function hexToRgb(hex) {
   return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));

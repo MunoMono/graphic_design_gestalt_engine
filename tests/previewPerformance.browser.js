@@ -1,6 +1,6 @@
 import p5 from "p5";
 import { DEFAULT_MACHINE_STATE, createDefaultGestaltControls } from "../src/engine/constants.js";
-import { createGestaltEngine } from "../src/engine/gestaltRuntime.js";
+import { createGestaltEngine, renderCompositionToTarget } from "../src/engine/gestaltRuntime.js";
 
 export async function runPreviewPerformanceAudit() {
   const mount = document.createElement("div");
@@ -19,6 +19,38 @@ export async function runPreviewPerformanceAudit() {
   const check = (condition, label) => {
     checks += 1;
     if (!condition) failures.push(label);
+  };
+  const matchesRender = async (bitmap, state) => {
+    let expected;
+    await new Promise((resolve) => {
+      expected = new p5((instance) => {
+        instance.setup = () => {
+          instance.createCanvas(bitmap.width, bitmap.height);
+          instance.pixelDensity(1);
+          instance.noLoop();
+          renderCompositionToTarget(instance, instance, state, bitmap.width, bitmap.height);
+          resolve();
+        };
+      });
+    });
+    try {
+      const actual = document.createElement("canvas");
+      actual.width = bitmap.width;
+      actual.height = bitmap.height;
+      const context = actual.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      const actualPixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const expectedPixels = expected.drawingContext.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      let totalDifference = 0;
+      let alphaMismatch = false;
+      for (let index = 0; index < actualPixels.length; index += 1) {
+        totalDifference += Math.abs(actualPixels[index] - expectedPixels[index]);
+        if (index % 4 === 3 && actualPixels[index] !== expectedPixels[index]) alphaMismatch = true;
+      }
+      return !alphaMismatch && totalDifference / actualPixels.length < 1;
+    } finally {
+      expected.remove();
+    }
   };
   let engine;
   try {
@@ -57,6 +89,40 @@ export async function runPreviewPerformanceAudit() {
     const image = await createImageBitmap(exportedBlob);
     check(image.width === 240 && image.height === 160, "PNG retains selected export dimensions");
     image.close();
+
+    const monochromaticsState = {
+      ...resizedState,
+      format: "custom",
+      customWidth: 120,
+      customHeight: 80,
+      backgroundOpacity: 0,
+      process: "halftone",
+      monochromaticsEnabled: true,
+      monochromaticsFamily: "kleinShift",
+      monochromaticsBass: 20,
+      monochromaticsTreble: 180,
+    };
+    for (const [label, bass, treble] of [["asymmetric", 20, 180], ["expanded", 200, 200]]) {
+      for (const scale of [1, 2, 3, 5]) {
+        const state = engine.updateGestaltEngine({ ...monochromaticsState, monochromaticsBass: bass, monochromaticsTreble: treble, scale });
+        if (scale === 1) {
+          const preview = await createImageBitmap(canvas);
+          check(await matchesRender(preview, state), `${label}: preview matches rendering`);
+          preview.close();
+        }
+        await engine.exportPng(state);
+        const bitmap = await createImageBitmap(exportedBlob);
+        check(bitmap.width === 120 * scale && bitmap.height === 80 * scale, `${label}: PNG dimensions at ${scale}x`);
+        check(await matchesRender(bitmap, state), `${label}: PNG matches rendering at ${scale}x`);
+        bitmap.close();
+      }
+    }
+    const expandedState = { ...monochromaticsState, monochromaticsBass: 200, monochromaticsTreble: 200 };
+    const { candidates } = engine.generateBatchCandidates(expandedState, 2);
+    check(candidates.every(({ state }) => state.monochromaticsEnabled && state.monochromaticsFamily === "kleinShift" && state.monochromaticsBass === 200 && state.monochromaticsTreble === 200), "Batch candidates retain expanded Monochromatics settings");
+    const candidateImage = await createImageBitmap(await (await fetch(candidates[0].imageUrl)).blob());
+    check(await matchesRender(candidateImage, candidates[0].state), "Batch thumbnail matches Monochromatics rendering");
+    candidateImage.close();
   } finally {
     engine?.destroy();
     p5.prototype.redraw = originalRedraw;

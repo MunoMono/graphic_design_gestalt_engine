@@ -55,3 +55,11 @@ test("inactive colour and elements remain unchanged", () => {
   assert.equal(variation.colourHue, state.colourHue);
   assert.equal(variation.backgroundColor, state.backgroundColor);
 });
+
+test("batch variations retain the selected Monochromatics treatment", () => {
+  const state = { ...activeState(true), monochromaticsEnabled: true, monochromaticsFamily: "factorySignal", monochromaticsBass: 25, monochromaticsTreble: 160 };
+  const variation = buildActiveBatchVariation(state, 42);
+  for (const key of ["monochromaticsEnabled", "monochromaticsFamily", "monochromaticsBass", "monochromaticsTreble"]) {
+    assert.equal(variation[key], state[key]);
+  }
+});

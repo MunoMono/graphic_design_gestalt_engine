@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BACKGROUND_PRESETS, BIENNALE_BACKGROUND_PRESETS, hexToHsv, hexToRgb, hsvToHex, rgbToHex } from "../engine/background";
+import { BACKGROUND_PRESETS, BIENNALE_BACKGROUND_PRESETS, BIENNALE_SIGNAGE_WAYFINDING_BACKGROUND_PRESETS, hexToHsv, hexToRgb, hsvToHex, rgbToHex } from "../engine/background";
 
 export default function BackgroundPicker({ color, opacity, onChange, disabled }) {
   const [hsv, setHsv] = useState(() => hexToHsv(color));
@@ -110,6 +110,14 @@ export default function BackgroundPicker({ color, opacity, onChange, disabled })
         <div className="background-picker__swatches" role="group" aria-label="Biennale palette">
           {BIENNALE_BACKGROUND_PRESETS.map((preset) => (
             <button key={preset.color} type="button" title={preset.label} aria-label={`Biennale ${preset.label} ${preset.color.toUpperCase()} background`} aria-pressed={color === preset.color} style={{ backgroundColor: preset.color }} onClick={() => { setHexError(""); onChange({ backgroundColor: preset.color }); }} />
+          ))}
+        </div>
+      </div>
+      <div className="background-picker__palette">
+        <span>Biennale signage and wayfinding</span>
+        <div className="background-picker__swatches" role="group" aria-label="Biennale signage and wayfinding">
+          {BIENNALE_SIGNAGE_WAYFINDING_BACKGROUND_PRESETS.map((preset) => (
+            <button key={preset.color} type="button" title={`${preset.label} ${preset.color.toUpperCase()}`} aria-label={`${preset.label} ${preset.color.toUpperCase()} background`} aria-pressed={color === preset.color} style={{ backgroundColor: preset.color }} onClick={() => { setHexError(""); onChange({ backgroundColor: preset.color, monochromaticsFamily: preset.family }); }} />
           ))}
         </div>
       </div>

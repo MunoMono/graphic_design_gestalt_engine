@@ -6,6 +6,7 @@ import { buildDeterministicBatchSeeds, hashStringToSeed } from "./seededRandom";
 import { getBackgroundProof, normalizeBackground } from "./background";
 import { DEFAULT_COLOUR_STATE, buildColourPalette, normalizeColourState } from "./colourPresets";
 import { buildActiveBatchVariation } from "./batchVariations";
+import { applyMonochromaticsToCanvas, normalizeMonochromaticsState } from "./monochromatics";
 
 const VIEW_MODES = {
   main: "main",
@@ -175,6 +176,7 @@ function normalizeState(state = {}) {
     process: PROCESS_MODES[mergedState.process] ? mergedState.process : DEFAULT_MACHINE_STATE.process,
     processIntensity: Math.min(100, Math.max(0, Math.round(Number(mergedState.processIntensity) || 0))),
     processScale: Math.min(100, Math.max(0, Math.round(Number(mergedState.processScale) || 0))),
+    ...normalizeMonochromaticsState(state),
     seed: normalizeSeed(mergedState.seed),
     activated: hasActiveElements,
     format: exportMetrics.format,
@@ -855,7 +857,7 @@ function applyProcessToTarget(p, target, source, renderState, renderPalette, ren
 function renderCompositionToTarget(p, target, renderState, renderWidth, renderHeight) {
   const { backgroundColor, backgroundOpacity } = normalizeBackground(renderState);
   const legacyGround = PROOF_MODES[renderState.proof].background;
-  if (backgroundColor === legacyGround && backgroundOpacity === 100) {
+  if (backgroundColor === legacyGround && backgroundOpacity === 100 && (!renderState.monochromaticsEnabled || !renderState.activated)) {
     renderArtworkToTarget(p, target, renderState, renderWidth, renderHeight);
     return;
   }
@@ -865,6 +867,9 @@ function renderCompositionToTarget(p, target, renderState, renderWidth, renderHe
   artwork.noSmooth();
   try {
     renderArtworkToTarget(p, artwork, { ...renderState, transparentArtwork: true }, renderWidth, renderHeight);
+    if (renderState.monochromaticsEnabled && renderState.activated) {
+      applyMonochromaticsToCanvas(artwork.drawingContext, renderWidth, renderHeight, renderState);
+    }
     target.clear();
     const background = p.color(backgroundColor);
     background.setAlpha(backgroundOpacity * 255 / 100);

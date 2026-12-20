@@ -11,6 +11,7 @@ import { buildExportFilename } from "./engine/exportNaming";
 import { applyExportMetricsToState, getExportMetrics } from "./engine/exportSizing";
 import { createGestaltEngine, normalizeMachineState } from "./engine/gestaltEngine";
 import { formatSandboxOptions, parseSandboxCode, resolveSandboxOptions } from "./engine/sandboxParse";
+import { MONOCHROMATICS_MAPPING_VERSION, normalizeMonochromaticsState } from "./engine/monochromatics";
 
 function isEditableTarget(target) {
   const tagName = target?.tagName;
@@ -36,6 +37,11 @@ function buildSandboxStateSnapshot(state) {
     process: state.process,
     processIntensity: state.processIntensity,
     processScale: state.processScale,
+    monochromaticsMappingVersion: MONOCHROMATICS_MAPPING_VERSION,
+    monochromaticsEnabled: state.monochromaticsEnabled,
+    monochromaticsFamily: state.monochromaticsFamily,
+    monochromaticsBass: state.monochromaticsBass,
+    monochromaticsTreble: state.monochromaticsTreble,
     sizeHierarchy: state.sizeHierarchy,
     contrastHierarchy: state.contrastHierarchy,
     alignmentMode: state.alignmentMode,
@@ -98,6 +104,9 @@ export default function App() {
   const [sandboxCode, setSandboxCode] = useState(() => serializeSandboxState(hydrateMachineState(DEFAULT_MACHINE_STATE)));
   const [sandboxDirty, setSandboxDirty] = useState(false);
   const [sandboxStatus, setSandboxStatus] = useState(null);
+  const [monochromaticsDragging, setMonochromaticsDragging] = useState(false);
+  const previousPreviewStateRef = useRef(engineState);
+  const previousPreviewDraggingRef = useRef(false);
 
   useEffect(() => {
     document.title = PRODUCT_NAME;
@@ -128,12 +137,41 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const finishDrag = () => setMonochromaticsDragging(false);
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
+    window.addEventListener("blur", finishDrag);
+    return () => {
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
+      window.removeEventListener("blur", finishDrag);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!engineReady || !engineRef.current) {
       return;
     }
 
-    engineRef.current.updateGestaltEngine(engineState);
-  }, [engineReady, engineState]);
+    const previousState = previousPreviewStateRef.current;
+    const wasDragging = previousPreviewDraggingRef.current;
+    previousPreviewStateRef.current = engineState;
+    previousPreviewDraggingRef.current = monochromaticsDragging;
+    const tonalLimitsChanged = previousState.monochromaticsBass !== engineState.monochromaticsBass
+      || previousState.monochromaticsTreble !== engineState.monochromaticsTreble;
+
+    if (monochromaticsDragging) return;
+
+    if (!tonalLimitsChanged && !wasDragging) {
+      engineRef.current.updateGestaltEngine(engineState);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      engineRef.current?.updateGestaltEngine(engineState);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [engineReady, engineState, monochromaticsDragging]);
 
   useEffect(() => {
     setSeedInput(String(engineState.seed));
@@ -253,6 +291,12 @@ export default function App() {
     if (value === engineState.processScale) return;
     setBatchCandidates([]);
     await applyState({ processScale: value });
+  }
+
+  async function handleMonochromaticsChange(patch) {
+    if (Object.entries(patch).every(([key, value]) => engineState[key] === value)) return;
+    setBatchCandidates([]);
+    await applyState(patch);
   }
 
   async function handleHierarchyChange(patch) {
@@ -423,6 +467,7 @@ export default function App() {
     return hydrateMachineState({
       ...engineState,
       ...parsedConfig,
+      ...normalizeMonochromaticsState(parsedConfig),
       ...(parsedConfig.proof && parsedConfig.backgroundColor === undefined
         ? { backgroundColor: undefined }
         : {}),
@@ -433,6 +478,12 @@ export default function App() {
   function applySandboxSource(source, successStatus) {
     const { value: parsedValue, repaired } = parseSandboxCode(source);
     const nextState = buildSandboxEngineState(parsedValue);
+    const hasLegacyTonalRange = ["tonalRangeEnabled", "tonalRangeFamily", "tonalRangeDarker", "tonalRangeLighter"]
+      .some((key) => Object.hasOwn(parsedValue, key));
+    const hasOlderMonochromatics = !Object.hasOwn(parsedValue, "monochromaticsMappingVersion")
+      && ["monochromaticsEnabled", "monochromaticsFamily", "monochromaticsBass", "monochromaticsTreble"]
+        .some((key) => Object.hasOwn(parsedValue, key));
+    const compatibilityWarning = hasLegacyTonalRange || hasOlderMonochromatics;
 
     setBatchCandidates([]);
     setEngineState(nextState);
@@ -440,7 +491,10 @@ export default function App() {
     setSandboxDirty(false);
     setSandboxStatus({
       ...successStatus,
-      subtitle: repaired ? successStatus.repairedSubtitle : successStatus.subtitle,
+      kind: compatibilityWarning ? "warning" : successStatus.kind,
+      subtitle: `${repaired ? successStatus.repairedSubtitle : successStatus.subtitle}${compatibilityWarning
+        ? " Earlier Monochromatics or Tonal Range settings use the expanded mapping, so the appearance may change."
+        : ""}`,
     });
   }
 
@@ -566,6 +620,8 @@ export default function App() {
                 onProcessChange={handleProcessChange}
                 onProcessIntensityChange={handleProcessIntensityChange}
                 onProcessScaleChange={handleProcessScaleChange}
+                onMonochromaticsChange={handleMonochromaticsChange}
+                onMonochromaticsDragStart={() => setMonochromaticsDragging(true)}
                 onHierarchyChange={handleHierarchyChange}
                 onElementChange={handleElementChange}
                 onPrincipleChange={handlePrincipleChange}

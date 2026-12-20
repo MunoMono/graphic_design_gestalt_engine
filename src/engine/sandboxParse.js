@@ -1,11 +1,14 @@
 import { PROCESS_OPTIONS } from "./constants.js";
 import { COLOUR_PRESET_OPTIONS } from "./colourPresets.js";
+import { SIGNAGE_COLOUR_FAMILIES } from "./signagePalette.js";
 
 const VALUE_END = String.raw`(?:"|\d|true|false|null|\}|\])`;
 
 const SANDBOX_OPTIONS = {
   process: PROCESS_OPTIONS,
   colourPreset: COLOUR_PRESET_OPTIONS,
+  monochromaticsFamily: SIGNAGE_COLOUR_FAMILIES,
+  tonalRangeFamily: SIGNAGE_COLOUR_FAMILIES,
 };
 
 export function formatSandboxOptions(state) {
