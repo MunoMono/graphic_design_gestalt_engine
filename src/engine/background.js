@@ -1,4 +1,4 @@
-import { SIGNAGE_COLOUR_FAMILIES } from "./signagePalette.js";
+import { ACID_DAFFODIL, SIGNAGE_BASE_COLOURS } from "./signagePalette.js";
 
 export const BACKGROUND_PRESETS = [
   { label: "White", color: "#f7f5ef" },
@@ -17,7 +17,7 @@ export const BIENNALE_BACKGROUND_PRESETS = [
   { label: "Solid black", color: "#000000" },
   { label: "Solid white", color: "#ffffff" },
   { label: "Ghost white", color: "#f5f5f5" },
-  { label: "Acid Daffodil", color: "#e5ff00" },
+  { label: "Acid Daffodil", color: ACID_DAFFODIL.color },
   { label: "Factory Signal", color: "#fe492b" },
   { label: "Klein Shift", color: "#4c6ca5" },
   { label: "Afterhours Magenta", color: "#ec44a0" },
@@ -25,11 +25,7 @@ export const BIENNALE_BACKGROUND_PRESETS = [
   { label: "Circuit Green", color: "#27bf43" },
 ];
 
-export const BIENNALE_SIGNAGE_WAYFINDING_BACKGROUND_PRESETS = SIGNAGE_COLOUR_FAMILIES.map((family) => ({
-  label: `${family.label} Dark`,
-  ...family.dark,
-  family: family.value,
-}));
+export const BIENNALE_SIGNAGE_WAYFINDING_BACKGROUND_PRESETS = SIGNAGE_BASE_COLOURS;
 
 export function hexToRgb(hex) {
   return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));

@@ -117,7 +117,7 @@ export default function BackgroundPicker({ color, opacity, onChange, disabled })
         <span>Biennale signage and wayfinding</span>
         <div className="background-picker__swatches" role="group" aria-label="Biennale signage and wayfinding">
           {BIENNALE_SIGNAGE_WAYFINDING_BACKGROUND_PRESETS.map((preset) => (
-            <button key={preset.color} type="button" title={`${preset.label} ${preset.color.toUpperCase()}`} aria-label={`${preset.label} ${preset.color.toUpperCase()} background`} aria-pressed={color === preset.color} style={{ backgroundColor: preset.color }} onClick={() => { setHexError(""); onChange({ backgroundColor: preset.color, monochromaticsFamily: preset.family }); }} />
+            <button key={preset.color} type="button" title={`${preset.label} ${preset.color.toUpperCase()}`} aria-label={`${preset.label} ${preset.color.toUpperCase()} background`} aria-pressed={color === preset.color} style={{ backgroundColor: preset.color }} onClick={() => { setHexError(""); onChange({ backgroundColor: preset.color }); }} />
           ))}
         </div>
       </div>

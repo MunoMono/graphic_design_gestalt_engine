@@ -90,38 +90,45 @@ export async function runPreviewPerformanceAudit() {
     check(image.width === 240 && image.height === 160, "PNG retains selected export dimensions");
     image.close();
 
-    const monochromaticsState = {
+    const processState = {
       ...resizedState,
       format: "custom",
       customWidth: 120,
       customHeight: 80,
       backgroundOpacity: 0,
       process: "halftone",
-      monochromaticsEnabled: true,
-      monochromaticsFamily: "kleinShift",
-      monochromaticsBass: 20,
-      monochromaticsTreble: 180,
     };
-    for (const [label, bass, treble] of [["asymmetric", 20, 180], ["expanded", 200, 200]]) {
+    for (const enabled of [false, true]) {
       for (const scale of [1, 2, 3, 5]) {
-        const state = engine.updateGestaltEngine({ ...monochromaticsState, monochromaticsBass: bass, monochromaticsTreble: treble, scale });
+        const state = engine.updateGestaltEngine({
+          ...processState, scale,
+          monochromatics: { ...processState.monochromatics, enabled, base: "kleinShift", hue: -20, tint: 70, tone: 30, shade: 80 },
+        });
         if (scale === 1) {
           const preview = await createImageBitmap(canvas);
-          check(await matchesRender(preview, state), `${label}: preview matches rendering`);
+          check(await matchesRender(preview, state), `${enabled}: preview matches rendering`);
           preview.close();
         }
         await engine.exportPng(state);
         const bitmap = await createImageBitmap(exportedBlob);
-        check(bitmap.width === 120 * scale && bitmap.height === 80 * scale, `${label}: PNG dimensions at ${scale}x`);
-        check(await matchesRender(bitmap, state), `${label}: PNG matches rendering at ${scale}x`);
+        check(bitmap.width === 120 * scale && bitmap.height === 80 * scale, `${enabled}: PNG dimensions at ${scale}x`);
+        check(await matchesRender(bitmap, state), `${enabled}: PNG matches rendering at ${scale}x`);
         bitmap.close();
       }
     }
-    const expandedState = { ...monochromaticsState, monochromaticsBass: 200, monochromaticsTreble: 200 };
-    const { candidates } = engine.generateBatchCandidates(expandedState, 2);
-    check(candidates.every(({ state }) => state.monochromaticsEnabled && state.monochromaticsFamily === "kleinShift" && state.monochromaticsBass === 200 && state.monochromaticsTreble === 200), "Batch candidates retain expanded Monochromatics settings");
+    const untreated = engine.updateGestaltEngine({ ...processState, scale: 1 });
+    redraws = 0;
+    const oldSettings = engine.updateGestaltEngine({
+      ...processState, scale: 1, monochromaticsEnabled: true, monochromaticsFamily: "kleinShift",
+      monochromaticsBass: 200, monochromaticsTreble: 200, tonalRangeEnabled: true,
+    });
+    check(JSON.stringify(oldSettings) === JSON.stringify(untreated), "Removed treatment settings do not enter engine state");
+    check(redraws === 0, "Removed treatment settings do not alter the preview");
+    const treatedState = { ...processState, monochromatics: { ...processState.monochromatics, enabled: true, base: "acidDaffodil", tint: 60, tone: 40, shade: 80 } };
+    const { candidates } = engine.generateBatchCandidates(treatedState, 2);
+    check(candidates.every(({ state }) => JSON.stringify(state.monochromatics) === JSON.stringify(treatedState.monochromatics)), "Batch retains treatment settings");
     const candidateImage = await createImageBitmap(await (await fetch(candidates[0].imageUrl)).blob());
-    check(await matchesRender(candidateImage, candidates[0].state), "Batch thumbnail matches Monochromatics rendering");
+    check(await matchesRender(candidateImage, candidates[0].state), "Batch thumbnail matches rendering");
     candidateImage.close();
   } finally {
     engine?.destroy();

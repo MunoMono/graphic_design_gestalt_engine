@@ -10,8 +10,8 @@ import { DEFAULT_MACHINE_STATE, PROCESS_OPTIONS, PRODUCT_NAME, createDefaultGest
 import { buildExportFilename } from "./engine/exportNaming";
 import { applyExportMetricsToState, getExportMetrics } from "./engine/exportSizing";
 import { createGestaltEngine, normalizeMachineState } from "./engine/gestaltEngine";
-import { formatSandboxOptions, parseSandboxCode, resolveSandboxOptions } from "./engine/sandboxParse";
-import { MONOCHROMATICS_MAPPING_VERSION, normalizeMonochromaticsState } from "./engine/monochromatics";
+import { formatSandboxOptions, hasRemovedMonochromaticsSettings, parseSandboxCode, resolveSandboxOptions } from "./engine/sandboxParse";
+import { DEFAULT_MONOCHROMATICS } from "./engine/monochromatics";
 
 function isEditableTarget(target) {
   const tagName = target?.tagName;
@@ -37,11 +37,7 @@ function buildSandboxStateSnapshot(state) {
     process: state.process,
     processIntensity: state.processIntensity,
     processScale: state.processScale,
-    monochromaticsMappingVersion: MONOCHROMATICS_MAPPING_VERSION,
-    monochromaticsEnabled: state.monochromaticsEnabled,
-    monochromaticsFamily: state.monochromaticsFamily,
-    monochromaticsBass: state.monochromaticsBass,
-    monochromaticsTreble: state.monochromaticsTreble,
+    monochromatics: state.monochromatics,
     sizeHierarchy: state.sizeHierarchy,
     contrastHierarchy: state.contrastHierarchy,
     alignmentMode: state.alignmentMode,
@@ -157,19 +153,13 @@ export default function App() {
     const wasDragging = previousPreviewDraggingRef.current;
     previousPreviewStateRef.current = engineState;
     previousPreviewDraggingRef.current = monochromaticsDragging;
-    const tonalLimitsChanged = previousState.monochromaticsBass !== engineState.monochromaticsBass
-      || previousState.monochromaticsTreble !== engineState.monochromaticsTreble;
-
+    const changed = JSON.stringify(previousState.monochromatics) !== JSON.stringify(engineState.monochromatics);
     if (monochromaticsDragging) return;
-
-    if (!tonalLimitsChanged && !wasDragging) {
+    if (!changed && !wasDragging) {
       engineRef.current.updateGestaltEngine(engineState);
       return;
     }
-
-    const timer = window.setTimeout(() => {
-      engineRef.current?.updateGestaltEngine(engineState);
-    }, 120);
+    const timer = window.setTimeout(() => engineRef.current?.updateGestaltEngine(engineState), 100);
     return () => window.clearTimeout(timer);
   }, [engineReady, engineState, monochromaticsDragging]);
 
@@ -294,9 +284,12 @@ export default function App() {
   }
 
   async function handleMonochromaticsChange(patch) {
-    if (Object.entries(patch).every(([key, value]) => engineState[key] === value)) return;
+    if (Object.entries(patch).every(([key, value]) => engineState.monochromatics[key] === value)) return;
     setBatchCandidates([]);
-    await applyState(patch);
+    await applyState((currentState) => ({
+      ...currentState,
+      monochromatics: { ...currentState.monochromatics, ...patch },
+    }));
   }
 
   async function handleHierarchyChange(patch) {
@@ -441,13 +434,17 @@ export default function App() {
     setSandboxCode(value);
 
     try {
-      const nextState = buildSandboxEngineState(JSON.parse(value));
+      const parsedValue = JSON.parse(value);
+      const nextState = buildSandboxEngineState(parsedValue);
+      const removedSettings = hasRemovedMonochromaticsSettings(parsedValue);
       setBatchCandidates([]);
       setEngineState(nextState);
       setSandboxStatus({
-        kind: "success",
+        kind: removedSettings ? "warning" : "success",
         title: "Changes live",
-        subtitle: "The composition has been updated.",
+        subtitle: removedSettings
+          ? "The composition has been updated, but removed Monochromatics or Tonal Range settings are ignored."
+          : "The composition has been updated.",
       });
     } catch (nextError) {
       setSandboxStatus({
@@ -467,7 +464,7 @@ export default function App() {
     return hydrateMachineState({
       ...engineState,
       ...parsedConfig,
-      ...normalizeMonochromaticsState(parsedConfig),
+      monochromatics: Object.hasOwn(parsedConfig, "monochromatics") ? parsedConfig.monochromatics : DEFAULT_MONOCHROMATICS,
       ...(parsedConfig.proof && parsedConfig.backgroundColor === undefined
         ? { backgroundColor: undefined }
         : {}),
@@ -478,12 +475,7 @@ export default function App() {
   function applySandboxSource(source, successStatus) {
     const { value: parsedValue, repaired } = parseSandboxCode(source);
     const nextState = buildSandboxEngineState(parsedValue);
-    const hasLegacyTonalRange = ["tonalRangeEnabled", "tonalRangeFamily", "tonalRangeDarker", "tonalRangeLighter"]
-      .some((key) => Object.hasOwn(parsedValue, key));
-    const hasOlderMonochromatics = !Object.hasOwn(parsedValue, "monochromaticsMappingVersion")
-      && ["monochromaticsEnabled", "monochromaticsFamily", "monochromaticsBass", "monochromaticsTreble"]
-        .some((key) => Object.hasOwn(parsedValue, key));
-    const compatibilityWarning = hasLegacyTonalRange || hasOlderMonochromatics;
+    const compatibilityWarning = hasRemovedMonochromaticsSettings(parsedValue);
 
     setBatchCandidates([]);
     setEngineState(nextState);
@@ -493,7 +485,7 @@ export default function App() {
       ...successStatus,
       kind: compatibilityWarning ? "warning" : successStatus.kind,
       subtitle: `${repaired ? successStatus.repairedSubtitle : successStatus.subtitle}${compatibilityWarning
-        ? " Earlier Monochromatics or Tonal Range settings use the expanded mapping, so the appearance may change."
+        ? " Removed Monochromatics or Tonal Range settings were discarded, so the appearance may change."
         : ""}`,
     });
   }

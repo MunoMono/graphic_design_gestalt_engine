@@ -43,9 +43,3 @@ test("finds true and false activation choices for the selected element or princi
   assert.equal(principle.value, "true");
   assert.equal(getSandboxChoice('{"active": false}', 12), null);
 });
-
-test("exposes Monochromatics status and family as sandbox choices", () => {
-  const source = '{"monochromaticsEnabled": true, "monochromaticsFamily": "Klein Shift"}';
-  assert.equal(getSandboxChoice(source, source.indexOf("true")).label, "Monochromatics status");
-  assert.equal(getSandboxChoice(source, source.indexOf("Klein Shift")).label, "Monochromatics colour family");
-});

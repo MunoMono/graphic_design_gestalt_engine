@@ -1,6 +1,6 @@
 import { ALIGNMENT_MODE_OPTIONS, ELEMENT_OPTIONS, GESTALT_CONTROL_SECTIONS, PRINCIPLE_OPTIONS, PROCESS_OPTIONS } from "./constants.js";
 import { COLOUR_PRESET_OPTIONS } from "./colourPresets.js";
-import { SIGNAGE_COLOUR_FAMILIES } from "./signagePalette.js";
+import { SIGNAGE_BASE_COLOURS } from "./signagePalette.js";
 
 const rootChoices = {
   element: { label: "Element", options: ELEMENT_OPTIONS },
@@ -8,12 +8,6 @@ const rootChoices = {
   alignmentMode: { label: "Alignment mode", options: ALIGNMENT_MODE_OPTIONS },
   process: { label: "Process", options: PROCESS_OPTIONS, useLabels: true },
   colourPreset: { label: "Colour preset", options: COLOUR_PRESET_OPTIONS, useLabels: true },
-  monochromaticsFamily: { label: "Monochromatics colour family", options: SIGNAGE_COLOUR_FAMILIES, useLabels: true },
-  monochromaticsEnabled: {
-    label: "Monochromatics status",
-    options: [{ value: "false", label: "Off (false)" }, { value: "true", label: "On (true)" }],
-    boolean: true,
-  },
 };
 
 const tokenPattern = /"(?:\\[^\n]|[^"\\\n])*"|(?:'(?:\\[^\n]|[^'\\\n])*')|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|[{}[\]:,]|[A-Za-z_$][\w$]*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
@@ -21,6 +15,10 @@ const tokenPattern = /"(?:\\[^\n]|[^"\\\n])*"|(?:'(?:\\[^\n]|[^'\\\n])*')|\/\/[^
 function getOptions(path) {
   if (path.length === 1 && Object.hasOwn(rootChoices, path[0])) {
     return rootChoices[path[0]];
+  }
+  if (path.length === 2 && path[0] === "monochromatics") {
+    if (path[1] === "base") return { label: "Monochromatics base colour", options: SIGNAGE_BASE_COLOURS };
+    if (path[1] === "enabled") return { label: "Monochromatics status", options: [{ value: "false", label: "Off (false)" }, { value: "true", label: "On (true)" }], boolean: true };
   }
   if (path.length === 4 && path[0] === "gestaltControls") {
     const section = GESTALT_CONTROL_SECTIONS[path[1]];

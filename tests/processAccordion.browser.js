@@ -28,7 +28,7 @@ export async function runProcessAccordionAudit() {
     }));
     const expected = [
       ["Output treatment", ["#process-select", "#process-intensity-slider-label", "#process-scale-slider-label"]],
-      ["Monochromatics", ["#monochromatics-toggle", "#monochromatics-family", "#monochromatics-bass-label", "#monochromatics-treble-label"]],
+      ["Monochromatics", ["#monochromatics-toggle", "#monochromatics-base", "#monochromatics-hue-label", "#monochromatics-tint-label", "#monochromatics-tone-label", "#monochromatics-shade-label"]],
       ["Chaos", ["#chaos-slider-label"]],
     ];
     check(sections.length === expected.length, "Three Process subsections are present");
@@ -42,6 +42,7 @@ export async function runProcessAccordionAudit() {
     }
     await waitForUpdate();
     check(sections.every(({ button }) => button.getAttribute("aria-expanded") === "true"), "All subsections can remain open together");
+    check(!!sections[1].item.querySelector('[aria-label="Monochromatics colour range"]'), "Monochromatics displays its colour range");
 
     for (const { button } of sections) {
       button.click();
@@ -61,5 +62,53 @@ export async function runProcessAccordionAudit() {
     if (!wasProcessOpen) processButton.click();
   }
 
+  return { checks, failures };
+}
+
+export async function runRemovedMonochromaticsImportAudit() {
+  const editor = document.querySelector("#sandbox-code");
+  const input = document.querySelector('input[type="file"]');
+  if (!editor || !input) throw new Error("Sandbox import is unavailable.");
+  const originalCode = editor.value;
+  const failures = [];
+  let checks = 0;
+  const check = (condition, label) => {
+    checks += 1;
+    if (!condition) failures.push(label);
+  };
+  const waitFor = async (condition) => {
+    const end = Date.now() + 5000;
+    while (!condition()) {
+      if (Date.now() > end) throw new Error("Sandbox import did not complete.");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+  const upload = (state) => {
+    const files = new DataTransfer();
+    files.items.add(new File([JSON.stringify(state)], "old-state.json", { type: "application/json" }));
+    input.files = files.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  try {
+    for (const settings of [
+      { monochromaticsMappingVersion: 999, monochromaticsEnabled: true, monochromaticsFamily: "Unknown", monochromaticsBass: 200 },
+      { tonalRangeEnabled: true, tonalRangeFamily: "Unknown", tonalRangeDarker: 10 },
+    ]) {
+      upload({ ...JSON.parse(originalCode), process: "Halftone", ...settings });
+      await waitFor(() => document.body.textContent.includes("settings were discarded"));
+      const state = JSON.parse(editor.value);
+      check(state.process === "Halftone", "Other imported settings remain applied");
+      check(Object.keys(settings).every((key) => !Object.hasOwn(state, key)), "Removed settings are discarded");
+      const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+      setValue.call(editor, originalCode);
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+      await waitFor(() => !document.body.textContent.includes("settings were discarded"));
+    }
+  } finally {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+    setValue.call(editor, originalCode);
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Apply code").click();
+  }
   return { checks, failures };
 }

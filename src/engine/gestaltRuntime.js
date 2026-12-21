@@ -6,7 +6,7 @@ import { buildDeterministicBatchSeeds, hashStringToSeed } from "./seededRandom";
 import { getBackgroundProof, normalizeBackground } from "./background";
 import { DEFAULT_COLOUR_STATE, buildColourPalette, normalizeColourState } from "./colourPresets";
 import { buildActiveBatchVariation } from "./batchVariations";
-import { applyMonochromaticsToCanvas, normalizeMonochromaticsState } from "./monochromatics";
+import { applyMonochromaticsToCanvas, normalizeMonochromatics } from "./monochromatics";
 
 const VIEW_MODES = {
   main: "main",
@@ -176,7 +176,7 @@ function normalizeState(state = {}) {
     process: PROCESS_MODES[mergedState.process] ? mergedState.process : DEFAULT_MACHINE_STATE.process,
     processIntensity: Math.min(100, Math.max(0, Math.round(Number(mergedState.processIntensity) || 0))),
     processScale: Math.min(100, Math.max(0, Math.round(Number(mergedState.processScale) || 0))),
-    ...normalizeMonochromaticsState(state),
+    monochromatics: normalizeMonochromatics(mergedState.monochromatics),
     seed: normalizeSeed(mergedState.seed),
     activated: hasActiveElements,
     format: exportMetrics.format,
@@ -857,7 +857,7 @@ function applyProcessToTarget(p, target, source, renderState, renderPalette, ren
 function renderCompositionToTarget(p, target, renderState, renderWidth, renderHeight) {
   const { backgroundColor, backgroundOpacity } = normalizeBackground(renderState);
   const legacyGround = PROOF_MODES[renderState.proof].background;
-  if (backgroundColor === legacyGround && backgroundOpacity === 100 && (!renderState.monochromaticsEnabled || !renderState.activated)) {
+  if (backgroundColor === legacyGround && backgroundOpacity === 100 && (!renderState.monochromatics.enabled || !renderState.activated)) {
     renderArtworkToTarget(p, target, renderState, renderWidth, renderHeight);
     return;
   }
@@ -867,8 +867,8 @@ function renderCompositionToTarget(p, target, renderState, renderWidth, renderHe
   artwork.noSmooth();
   try {
     renderArtworkToTarget(p, artwork, { ...renderState, transparentArtwork: true }, renderWidth, renderHeight);
-    if (renderState.monochromaticsEnabled && renderState.activated) {
-      applyMonochromaticsToCanvas(artwork.drawingContext, renderWidth, renderHeight, renderState);
+    if (renderState.monochromatics.enabled && renderState.activated) {
+      applyMonochromaticsToCanvas(artwork.drawingContext, renderWidth, renderHeight, renderState.monochromatics);
     }
     target.clear();
     const background = p.color(backgroundColor);

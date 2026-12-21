@@ -6,3 +6,10 @@ export const SIGNAGE_COLOUR_FAMILIES = [
   { value: "kleinShift", label: "Klein Shift", deep: { color: "#006fb9" }, dark: { cmyk: "C100 M40 Y0 K0", color: "#0099ff" }, light: { cmyk: "C70 M30 Y0 K0", color: "#4db3ff" } },
   { value: "factorySignal", label: "Factory Signal", deep: { color: "#c61400" }, dark: { cmyk: "C0 M90 Y100 K0", color: "#ff1a00" }, light: { cmyk: "C0 M70 Y90 K0", color: "#ff4d1a" } },
 ];
+
+export const ACID_DAFFODIL = { value: "acidDaffodil", label: "Acid Daffodil", cmyk: "C10 M0 Y100 K0", color: "#e5ff00" };
+
+export const SIGNAGE_BASE_COLOURS = [
+  ...SIGNAGE_COLOUR_FAMILIES.map((family) => ({ value: family.value, label: `${family.label} Dark`, ...family.dark })),
+  ACID_DAFFODIL,
+];
